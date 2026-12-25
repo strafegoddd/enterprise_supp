@@ -1,0 +1,118 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ instance.name }} · {{ definition.name }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker"><a href="{{ path('app_domain_show', {id: domain.id}) }}" class="text-decoration-none">{{ domain.name }}</a> / <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="text-decoration-none">{{ definition.name }}</a> / ОБЪЕКТ</div>
+        <h1 class="page-title">{{ instance.name }}</h1>
+        <p class="page-subtitle">{{ instance.description ?: 'Описание для этого объекта пока не добавлено.' }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ path('app_entity_instance_index', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-light border">К объектам</a>
+        {% if canManage %}
+            <a href="{{ path('app_entity_instance_edit', {domainId: domain.id, entityId: definition.id, instanceId: instance.id}) }}" class="btn btn-primary app-primary-btn"><i class="bi bi-pencil me-2"></i>Изменить</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="metric-card p-3">
+            <div class="metric-label">Тип сущности</div>
+            <div class="metric-value fs-4">{{ definition.name }}</div>
+            <div class="metric-caption">Определение объекта</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="metric-card p-3">
+            <div class="metric-label">Показатели</div>
+            <div class="metric-value">{{ attributes|length }}</div>
+            <div class="metric-caption">Доступно для измерения</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="metric-card p-3">
+            <div class="metric-label">Измерения</div>
+            <div class="metric-value">{{ instance.measurements|length }}</div>
+            <div class="metric-caption">Записей в истории</div>
+        </div>
+    </div>
+</div>
+
+{% if attributes is not empty %}
+    <div class="d-flex flex-column gap-3">
+        {% for attribute in attributes %}
+            {% set history = measurementsByAttribute[attribute.id] ?? [] %}
+            <section class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h2 class="section-title">{{ attribute.name }}</h2>
+                        <p class="section-subtitle"><code>{{ attribute.code }}</code>{% if attribute.unit %} · {{ attribute.unit }}{% endif %}</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="count-chip">{{ history|length }}</span>
+                        {% if canManage %}
+                            <a href="{{ path('app_measurement_new', {domainId: domain.id, entityId: definition.id, instanceId: instance.id, attributeId: attribute.id}) }}" class="btn btn-sm btn-primary app-primary-btn"><i class="bi bi-plus-lg me-1"></i>Добавить измерение</a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if history is not empty %}
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Значение</th>
+                                    <th>Дата измерения</th>
+                                    <th>Запись создана</th>
+                                    {% if canManage %}<th class="text-end">Действия</th>{% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for measurement in history %}
+                                    <tr>
+                                        <td class="fw-semibold">{{ measurement.numericValue }}{% if attribute.unit %} <span class="text-secondary fw-normal">{{ attribute.unit }}</span>{% endif %}</td>
+                                        <td>{{ measurement.measuredAt|date('d.m.Y H:i') }}</td>
+                                        <td class="text-secondary">{{ measurement.createdAt|date('d.m.Y H:i') }}</td>
+                                        {% if canManage %}
+                                            <td class="text-end"><a href="{{ path('app_measurement_edit', {domainId: domain.id, entityId: definition.id, instanceId: instance.id, measurementId: measurement.id}) }}" class="btn btn-sm btn-outline-primary">Изменить</a></td>
+                                        {% endif %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state py-4">
+                        <h3>Измерений пока нет</h3>
+                        <p>Добавьте первое значение показателя «{{ attribute.name }}».</p>
+                        {% if canManage %}
+                            <a href="{{ path('app_measurement_new', {domainId: domain.id, entityId: definition.id, instanceId: instance.id, attributeId: attribute.id}) }}" class="btn btn-primary app-primary-btn">Добавить измерение</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+{% else %}
+    <section class="content-card">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-tags"></i></div>
+            <h3>У сущности пока нет показателей</h3>
+            <p>Добавьте показатели в настройках сущности, чтобы записывать измерения.</p>
+            <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="btn btn-primary app-primary-btn">Перейти к показателям</a>
+        </div>
+    </section>
+{% endif %}
+
+{% if canManage %}
+    <div class="d-flex justify-content-end mt-4">
+        <form method="post" action="{{ path('app_entity_instance_delete', {domainId: domain.id, entityId: definition.id, instanceId: instance.id}) }}" onsubmit="return confirm('Удалить объект «{{ instance.name|e('js') }}»?');">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete-entity-instance-' ~ instance.id) }}">
+            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-2"></i>Удалить объект</button>
+        </form>
+    </div>
+{% endif %}
+{% endblock %}

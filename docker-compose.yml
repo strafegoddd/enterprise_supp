@@ -1,0 +1,66 @@
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: universal_mysql
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: universal_model_builder
+
+    ports:
+      - "127.0.0.1:3306:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'mysqladmin ping -h 127.0.0.1 -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent'
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  phpmyadmin:
+    image: phpmyadmin:5.2.3-apache
+    container_name: universal_phpmyadmin
+    restart: unless-stopped
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+
+    ports:
+      - "127.0.0.1:8080:80"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: universal_symfony
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./app:/var/www/html
+    ports:
+      - "127.0.0.1:8000:80"
+    environment:
+      DATABASE_URL: "mysql://umb_app1:${MYSQL_APP_PASSWORD}@db:3306/universal_model_builder?serverVersion=8.4.0&charset=utf8mb4"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

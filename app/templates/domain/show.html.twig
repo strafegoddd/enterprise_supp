@@ -1,0 +1,98 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ domain.name }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker">ПРЕДМЕТНАЯ ОБЛАСТЬ</div>
+        <h1 class="page-title">{{ domain.name }}</h1>
+        <p class="page-subtitle">{{ domain.description ?: 'Описание для этой предметной области пока не добавлено.' }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ path('app_domain_index') }}" class="btn btn-light border"><i class="bi bi-arrow-left me-2"></i>К списку</a>
+        <a href="{{ path('app_entity_definition_index', {domainId: domain.id}) }}" class="btn btn-outline-primary"><i class="bi bi-boxes me-2"></i>Сущности и показатели</a>
+        {% if canManage %}
+            <a href="{{ path('app_domain_edit', {id: domain.id}) }}" class="btn btn-primary app-primary-btn"><i class="bi bi-pencil me-2"></i>Редактировать</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="metric-card p-3">
+            <div class="metric-icon metric-icon-violet"><i class="bi bi-boxes"></i></div>
+            <div class="metric-label">Типы сущностей</div>
+            <div class="metric-value">{{ domain.entityDefinitions|length }}</div>
+            <div class="metric-caption">В этой предметной области</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="metric-card p-3">
+            <div class="metric-icon metric-icon-blue"><i class="bi bi-person"></i></div>
+            <div class="metric-label">Создатель</div>
+            <div class="metric-value fs-5">{{ domain.createdBy.fullName }}</div>
+            <div class="metric-caption">{{ domain.createdBy.email }}</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="metric-card p-3">
+            <div class="metric-icon metric-icon-green"><i class="bi bi-calendar3"></i></div>
+            <div class="metric-label">Дата создания</div>
+            <div class="metric-value fs-5">{{ domain.createdAt|date('d.m.Y') }}</div>
+            <div class="metric-caption">Дата регистрации области</div>
+        </div>
+    </div>
+</div>
+
+<section class="content-card">
+    <div class="card-heading">
+        <div>
+            <h2 class="section-title">Сущности области</h2>
+            <p class="section-subtitle">Определения объектов, которые входят в эту предметную область.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="count-chip">{{ domain.entityDefinitions|length }} типов</span>
+            {% if canManage %}
+                <a href="{{ path('app_entity_definition_new', {domainId: domain.id}) }}" class="btn btn-primary app-primary-btn"><i class="bi bi-plus-lg me-2"></i>Добавить сущность</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if domain.entityDefinitions is not empty %}
+        <div class="domain-list">
+            {% for definition in domain.entityDefinitions %}
+                <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="domain-list-item text-decoration-none">
+                    <div class="domain-symbol"><i class="bi bi-boxes"></i></div>
+                    <div class="domain-list-copy">
+                        <strong>{{ definition.name }}</strong>
+                        <span>{{ definition.description ?: 'Описание пока не добавлено.' }}</span>
+                    </div>
+                    <div class="domain-list-meta">
+                        <span>{{ definition.attributeDefinitions|length }} показателей</span>
+                        <small>Открыть <i class="bi bi-chevron-right"></i></small>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-boxes"></i></div>
+            <h3>Сущностей пока нет</h3>
+            <p>Создайте определения объектов, например «Учитель», «Ученик», «Машина» или «Товар».</p>
+            {% if canManage %}
+                <a href="{{ path('app_entity_definition_new', {domainId: domain.id}) }}" class="btn btn-primary app-primary-btn">Создать первую сущность</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+
+{% if canManage %}
+    <div class="d-flex justify-content-end mt-4">
+        <form method="post" action="{{ path('app_domain_delete', {id: domain.id}) }}" onsubmit="return confirm('Удалить предметную область «{{ domain.name|e('js') }}»?');">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete-domain-' ~ domain.id) }}">
+            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-2"></i>Удалить область</button>
+        </form>
+    </div>
+{% endif %}
+{% endblock %}

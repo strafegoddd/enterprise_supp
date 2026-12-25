@@ -1,0 +1,66 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Объекты · {{ definition.name }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker"><a href="{{ path('app_domain_show', {id: domain.id}) }}" class="text-decoration-none">{{ domain.name }}</a> / <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="text-decoration-none">{{ definition.name }}</a> / ОБЪЕКТЫ</div>
+        <h1 class="page-title">Экземпляры: {{ definition.name }}</h1>
+        <p class="page-subtitle">Конкретные объекты, созданные на основе этого типа сущности.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="btn btn-light border">К сущности</a>
+        {% if canManage %}
+            <a href="{{ path('app_entity_instance_new', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-primary app-primary-btn"><i class="bi bi-plus-lg me-2"></i>Создать объект</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="content-card">
+    <div class="card-heading">
+        <div>
+            <h2 class="section-title">Объекты</h2>
+            <p class="section-subtitle">Всего объектов: {{ instances|length }}</p>
+        </div>
+        <span class="count-chip">{{ instances|length }}</span>
+    </div>
+
+    {% if instances is not empty %}
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Измерений</th>
+                        <th>Создан</th>
+                        <th class="text-end">Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for instance in instances %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ instance.name }}</div>
+                                {% if instance.description %}<div class="small text-secondary">{{ instance.description|slice(0, 100) }}{% if instance.description|length > 100 %}…{% endif %}</div>{% endif %}
+                            </td>
+                            <td>{{ instance.measurements|length }}</td>
+                            <td class="text-secondary">{{ instance.createdAt|date('d.m.Y H:i') }}</td>
+                            <td class="text-end"><a href="{{ path('app_entity_instance_show', {domainId: domain.id, entityId: definition.id, instanceId: instance.id}) }}" class="btn btn-sm btn-outline-primary">Открыть</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-box-seam"></i></div>
+            <h3>Объектов пока нет</h3>
+            <p>Создайте первый экземпляр сущности «{{ definition.name }}».</p>
+            {% if canManage %}
+                <a href="{{ path('app_entity_instance_new', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-primary app-primary-btn">Создать первый объект</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

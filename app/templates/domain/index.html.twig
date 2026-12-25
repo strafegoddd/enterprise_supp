@@ -1,0 +1,99 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Предметные области · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker">КОНСТРУКТОР МОДЕЛЕЙ</div>
+        <h1 class="page-title">Предметные области</h1>
+        <p class="page-subtitle">Все области организации «{{ organization.name }}». Участники организации работают с общим набором моделей.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="count-chip"><i class="bi bi-folder2-open me-2"></i>{{ domains|length }} областей</span>
+        <a href="{{ path('app_domain_new') }}" class="btn btn-primary app-primary-btn">
+            <i class="bi bi-plus-lg me-2"></i>Создать область
+        </a>
+    </div>
+</div>
+
+<div class="content-card">
+    <div class="card-heading domain-toolbar">
+        <div>
+            <h2 class="section-title">Все предметные области</h2>
+            <p class="section-subtitle">Список моделей, созданных участниками организации</p>
+        </div>
+        <div class="domain-search-wrap">
+            <i class="bi bi-search"></i>
+            <input id="domainSearch" class="form-control" type="search" placeholder="Найти область..." aria-label="Поиск предметной области">
+        </div>
+    </div>
+
+    {% if domains is not empty %}
+        <div class="row g-3" id="domainGrid">
+            {% for domain in domains %}
+                {% set canManage = membership.role == 'ADMIN' or domain.createdBy.id == currentUser.id %}
+                <div class="col-12 col-md-6 col-xxl-4 domain-card-col" data-domain-name="{{ domain.name|lower }}" data-domain-description="{{ (domain.description ?? '')|lower }}">
+                    <article class="domain-card h-100">
+                        <div class="d-flex align-items-start justify-content-between gap-3">
+                            <div class="domain-card-icon"><i class="bi bi-diagram-3"></i></div>
+                            <span class="domain-date">{{ domain.createdAt|date('d.m.Y') }}</span>
+                        </div>
+                        <h3 class="domain-card-title"><a class="text-decoration-none" href="{{ path('app_domain_show', {id: domain.id}) }}">{{ domain.name }}</a></h3>
+                        <p class="domain-card-description">{{ domain.description ?: 'Описание для этой предметной области пока не добавлено.' }}</p>
+                        <div class="domain-card-footer">
+                            <span><i class="bi bi-boxes me-1"></i>{{ domain.entityDefinitions|length }} типов сущностей</span>
+                            <span class="domain-owner">{{ domain.createdBy.fullName }}</span>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-3 pt-3 border-top">
+                            <a href="{{ path('app_domain_show', {id: domain.id}) }}" class="btn btn-sm btn-light border">Открыть</a>
+                            {% if canManage %}
+                                <a href="{{ path('app_domain_edit', {id: domain.id}) }}" class="btn btn-sm btn-outline-primary">Изменить</a>
+                            {% endif %}
+                        </div>
+                    </article>
+                </div>
+            {% endfor %}
+        </div>
+        <div id="domainNoResults" class="empty-state d-none">
+            <div class="empty-state-icon"><i class="bi bi-search"></i></div>
+            <h3>Ничего не найдено</h3>
+            <p>Попробуйте изменить поисковый запрос.</p>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-folder-plus"></i></div>
+            <h3>Предметных областей пока нет</h3>
+            <p>Создайте первую область, чтобы начать описывать собственную модель.</p>
+            <a href="{{ path('app_domain_new') }}" class="btn btn-primary app-primary-btn">Создать предметную область</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+    (() => {
+        const input = document.getElementById('domainSearch');
+        const grid = document.getElementById('domainGrid');
+        const noResults = document.getElementById('domainNoResults');
+
+        if (!input || !grid || !noResults) return;
+
+        input.addEventListener('input', () => {
+            const query = input.value.trim().toLocaleLowerCase('ru');
+            const cards = [...grid.querySelectorAll('.domain-card-col')];
+            let visibleCount = 0;
+
+            cards.forEach((card) => {
+                const text = `${card.dataset.domainName} ${card.dataset.domainDescription}`;
+                const visible = text.includes(query);
+                card.classList.toggle('d-none', !visible);
+                if (visible) visibleCount++;
+            });
+
+            noResults.classList.toggle('d-none', visibleCount > 0);
+        });
+    })();
+</script>
+{% endblock %}

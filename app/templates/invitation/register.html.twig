@@ -1,0 +1,16 @@
+{% extends 'security/auth_base.html.twig' %}
+
+{% block title %}Регистрация по приглашению · Universal Model Builder{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-2">Присоединение к организации</h1>
+    <p class="text-secondary mb-3">Создайте аккаунт для приглашения в организацию «{{ invitation.organization.name }}».</p>
+    <div class="alert alert-light border small">Аккаунт будет зарегистрирован на адрес <strong>{{ invitation.email }}</strong>.</div>
+
+    {{ form_start(form) }}
+        {{ form_row(form.fullName) }}
+        {{ form_row(form.plainPassword.first) }}
+        {{ form_row(form.plainPassword.second) }}
+        <button class="btn btn-primary w-100 mt-3" type="submit">Создать аккаунт и присоединиться</button>
+    {{ form_end(form) }}
+{% endblock %}

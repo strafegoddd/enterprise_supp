@@ -1,0 +1,6 @@
+{% if membership is defined and membership and membership.role == 'ADMIN' %}
+    <a class="sidebar-link {{ currentRoute starts with 'app_organization_invitation_' ? 'active' : '' }}" href="{{ path('app_organization_invitation_index') }}">
+        <i class="bi bi-person-plus" aria-hidden="true"></i>
+        <span>Участники</span>
+    </a>
+{% endif %}

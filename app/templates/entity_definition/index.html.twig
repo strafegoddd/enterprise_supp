@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Сущности · {{ domain.name }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker"><a href="{{ path('app_domain_show', {id: domain.id}) }}" class="text-decoration-none">{{ domain.name }}</a> / КОНСТРУКТОР</div>
+        <h1 class="page-title">Сущности</h1>
+        <p class="page-subtitle">Определения типов объектов предметной области.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ path('app_domain_show', {id: domain.id}) }}" class="btn btn-light border"><i class="bi bi-arrow-left me-2"></i>К области</a>
+        {% if canManage %}
+            <a href="{{ path('app_entity_definition_new', {domainId: domain.id}) }}" class="btn btn-primary app-primary-btn"><i class="bi bi-plus-lg me-2"></i>Создать сущность</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="content-card">
+    <div class="card-heading">
+        <div>
+            <h2 class="section-title">{{ domain.name }}</h2>
+            <p class="section-subtitle">Сущности и количество определённых для них показателей.</p>
+        </div>
+        <span class="count-chip">{{ definitions|length }} сущностей</span>
+    </div>
+
+    {% if definitions is not empty %}
+        <div class="row g-3">
+            {% for definition in definitions %}
+                <div class="col-12 col-md-6 col-xxl-4">
+                    <article class="domain-card h-100">
+                        <div class="d-flex align-items-start justify-content-between gap-3">
+                            <div class="domain-card-icon"><i class="bi bi-boxes"></i></div>
+                            <span class="domain-date">{{ definition.createdAt|date('d.m.Y') }}</span>
+                        </div>
+                        <h3 class="domain-card-title"><a class="text-decoration-none" href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}">{{ definition.name }}</a></h3>
+                        <p class="domain-card-description">{{ definition.description ?: 'Описание пока не добавлено.' }}</p>
+                        <div class="domain-card-footer">
+                            <span><i class="bi bi-tags me-1"></i>{{ definition.attributeDefinitions|length }} показателей</span>
+                            <span>{{ definition.instances|length }} экземпляров</span>
+                        </div>
+                        <div class="d-flex justify-content-end mt-3 pt-3 border-top">
+                            <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="btn btn-sm btn-light border">Открыть</a>
+                        </div>
+                    </article>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-boxes"></i></div>
+            <h3>Сущностей пока нет</h3>
+            <p>Создайте первую сущность, например «Учитель», «Ученик» или «Машина».</p>
+            {% if canManage %}
+                <a href="{{ path('app_entity_definition_new', {domainId: domain.id}) }}" class="btn btn-primary app-primary-btn">Создать сущность</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

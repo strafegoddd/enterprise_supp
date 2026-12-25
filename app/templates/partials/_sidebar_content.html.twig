@@ -1,0 +1,48 @@
+{% set currentRoute = app.request.attributes.get('_route') %}
+{% set isEntityRoute = currentRoute starts with 'app_entity_definition_' or currentRoute starts with 'app_attribute_definition_' %}
+{% set isFormulaRoute = currentRoute starts with 'app_formula_' %}
+<div class="sidebar-content">
+    <a class="brand-block" href="{{ path('app_dashboard') }}">
+        <span class="brand-mark">U</span>
+        <span class="brand-copy">
+            <strong>Model Builder</strong>
+            <small>UNIVERSAL WORKSPACE</small>
+        </span>
+    </a>
+
+    <div class="sidebar-section-label">РАБОЧАЯ ОБЛАСТЬ</div>
+    <nav class="sidebar-nav" aria-label="Основная навигация">
+        <a class="sidebar-link {{ currentRoute == 'app_dashboard' ? 'active' : '' }}" href="{{ path('app_dashboard') }}">
+            <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+            <span>Главная</span>
+        </a>
+        <a class="sidebar-link {{ currentRoute starts with 'app_domain_' ? 'active' : '' }}" href="{{ path('app_domain_index') }}">
+            <i class="bi bi-diagram-3" aria-hidden="true"></i>
+            <span>Предметные области</span>
+        </a>
+        {% if membership is defined and membership and membership.role == 'ADMIN' %}
+            <a class="sidebar-link {{ currentRoute in ['app_organization_invitation_index', 'app_organization_invitation_revoke'] ? 'active' : '' }}" href="{{ path('app_organization_invitation_index') }}">
+                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                <span>Участники</span>
+            </a>
+        {% endif %}
+    </nav>
+
+    <div class="sidebar-section-label mt-4">КОНСТРУКТОР</div>
+    <a class="sidebar-link {{ isEntityRoute ? 'active' : '' }}" href="{{ path('app_domain_index') }}">
+        <i class="bi bi-boxes" aria-hidden="true"></i>
+        <span>Сущности и показатели</span>
+    </a>
+    <a class="sidebar-link {{ isFormulaRoute ? 'active' : '' }}" href="{{ path('app_domain_index') }}">
+        <i class="bi bi-calculator" aria-hidden="true"></i>
+        <span>Формулы</span>
+    </a>
+
+    <div class="sidebar-bottom">
+        <div class="sidebar-status-dot"></div>
+        <div>
+            <strong>Рабочее пространство</strong>
+            <small>Локальная версия проекта</small>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Приглашения · Universal Model Builder{% endblock %}
+
+{% block body %}
+    <div class="page-heading mb-4">
+        <div>
+            <div class="page-eyebrow">{{ organization.name }}</div>
+            <h1 class="h3 mb-1">Участники организации</h1>
+            <p class="text-secondary mb-0">Создавайте приглашения для пользователей, которым нужен доступ к общим предметным областям.</p>
+        </div>
+        <a href="{{ path('app_dashboard') }}" class="btn btn-light border">Назад</a>
+    </div>
+
+    {% for inviteUrl in app.flashes('invitation_url') %}
+        <div class="alert alert-info">
+            <div class="fw-semibold mb-2">Ссылка-приглашение создана. Скопируйте её и отправьте адресату.</div>
+            <div class="input-group">
+                <input class="form-control" value="{{ inviteUrl }}" readonly id="created-invitation-url">
+                <button class="btn btn-outline-primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('created-invitation-url').value)">Копировать</button>
+            </div>
+            <div class="small mt-2">Ссылка показывается только один раз. Письмо автоматически не отправляется.</div>
+        </div>
+    {% endfor %}
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <section class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Новое приглашение</h2>
+                    {{ form_start(form) }}
+                        {{ form_row(form.email) }}
+                        {{ form_row(form.validityDays) }}
+                        <button class="btn btn-primary w-100" type="submit">Создать приглашение</button>
+                    {{ form_end(form) }}
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-7">
+            <section class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Приглашения</h2>
+                    {% if invitations is empty %}
+                        <p class="text-secondary mb-0">Пока приглашений нет.</p>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Email</th>
+                                    <th>Статус</th>
+                                    <th>Действует до</th>
+                                    <th></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for invitation in invitations %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">{{ invitation.email }}</div>
+                                            <div class="small text-secondary">{{ invitation.createdAt|date('d.m.Y H:i') }}</div>
+                                        </td>
+                                        <td>
+                                            {% set statusLabels = {'PENDING': 'Ожидает', 'ACCEPTED': 'Принято', 'REVOKED': 'Отозвано', 'EXPIRED': 'Истекло'} %}
+                                            <span class="badge text-bg-{{ invitation.status == 'ACCEPTED' ? 'success' : (invitation.status == 'PENDING' ? 'warning' : 'secondary') }}">{{ statusLabels[invitation.status] }}</span>
+                                        </td>
+                                        <td class="text-secondary small">{{ invitation.expiresAt|date('d.m.Y H:i') }}</td>
+                                        <td class="text-end">
+                                            {% if invitation.status == 'PENDING' %}
+                                                <form method="post" action="{{ path('app_organization_invitation_revoke', {id: invitation.id}) }}">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('revoke-invitation-' ~ invitation.id) }}">
+                                                    <button class="btn btn-sm btn-outline-danger" type="submit">Отозвать</button>
+                                                </form>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+    </div>
+{% endblock %}

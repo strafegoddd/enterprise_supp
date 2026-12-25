@@ -1,0 +1,27 @@
+{% extends 'security/auth_base.html.twig' %}
+
+{% block title %}Вход · Universal Model Builder{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-2">Вход в аккаунт</h1>
+    <p class="text-secondary mb-4">Введите электронную почту и пароль.</p>
+
+    {% if error %}
+        <div class="alert alert-danger">Неверная электронная почта или пароль.</div>
+    {% endif %}
+
+    <form method="post" action="{{ path('app_login') }}">
+        <div class="mb-3">
+            <label for="username" class="form-label">Электронная почта</label>
+            <input type="email" id="username" name="_username" value="{{ lastUsername }}" class="form-control" autocomplete="email" required autofocus>
+        </div>
+        <div class="mb-3">
+            <label for="password" class="form-label">Пароль</label>
+            <input type="password" id="password" name="_password" class="form-control" autocomplete="current-password" required>
+        </div>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <button class="btn btn-primary w-100" type="submit">Войти</button>
+    </form>
+
+    <p class="text-secondary text-center mt-4 mb-0">Нет аккаунта? <a href="{{ path('app_register') }}">Зарегистрироваться</a></p>
+{% endblock %}

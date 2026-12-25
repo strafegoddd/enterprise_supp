@@ -1,0 +1,19 @@
+{% extends 'security/auth_base.html.twig' %}
+
+{% block title %}Регистрация · Universal Model Builder{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-2">Создание аккаунта</h1>
+    <p class="text-secondary mb-4">После регистрации будет создана ваша организация с ролью администратора.</p>
+
+    {{ form_start(form) }}
+        {{ form_row(form.fullName) }}
+        {{ form_row(form.email) }}
+        {{ form_row(form.organizationName) }}
+        {{ form_row(form.plainPassword.first) }}
+        {{ form_row(form.plainPassword.second) }}
+        <button class="btn btn-primary w-100 mt-3" type="submit">Зарегистрироваться</button>
+    {{ form_end(form) }}
+
+    <p class="text-secondary text-center mt-4 mb-0">Уже есть аккаунт? <a href="{{ path('app_login') }}">Войти</a></p>
+{% endblock %}

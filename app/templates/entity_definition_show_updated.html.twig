@@ -1,0 +1,112 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ definition.name }} · {{ domain.name }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker"><a href="{{ path('app_domain_show', {id: domain.id}) }}" class="text-decoration-none">{{ domain.name }}</a> / СУЩНОСТЬ</div>
+        <h1 class="page-title">{{ definition.name }}</h1>
+        <p class="page-subtitle">{{ definition.description ?: 'Описание для этой сущности пока не добавлено.' }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ path('app_entity_definition_index', {domainId: domain.id}) }}" class="btn btn-light border"><i class="bi bi-arrow-left me-2"></i>К сущностям</a>
+        <a href="{{ path('app_entity_instance_index', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-outline-primary"><i class="bi bi-box-seam me-2"></i>Экземпляры</a>
+        {% if canManage %}
+            <a href="{{ path('app_entity_definition_edit', {domainId: domain.id, id: definition.id}) }}" class="btn btn-primary app-primary-btn"><i class="bi bi-pencil me-2"></i>Изменить</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="metric-card p-3">
+            <div class="metric-label">Показатели</div>
+            <div class="metric-value">{{ attributes|length }}</div>
+            <div class="metric-caption">Определено для этой сущности</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="metric-card p-3">
+            <div class="metric-label">Экземпляры</div>
+            <div class="metric-value">{{ definition.instances|length }}</div>
+            <div class="metric-caption">Созданные объекты</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="metric-card p-3">
+            <div class="metric-label">Формулы</div>
+            <div class="metric-value">{{ definition.formulas|length }}</div>
+            <div class="metric-caption">Формулы этой сущности</div>
+        </div>
+    </div>
+</div>
+
+<section class="content-card">
+    <div class="card-heading">
+        <div>
+            <h2 class="section-title">Показатели</h2>
+            <p class="section-subtitle">Свойства, которые можно измерять у каждого экземпляра сущности.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="count-chip">{{ attributes|length }}</span>
+            {% if canManage %}
+                <a href="{{ path('app_attribute_definition_new', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-primary app-primary-btn"><i class="bi bi-plus-lg me-2"></i>Добавить показатель</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if attributes is not empty %}
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Системный код</th>
+                        <th>Тип</th>
+                        <th>Единица</th>
+                        {% if canManage %}<th class="text-end">Действия</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for attribute in attributes %}
+                        <tr>
+                            <td class="fw-semibold">{{ attribute.name }}</td>
+                            <td><code>{{ attribute.code }}</code></td>
+                            <td><span class="badge text-bg-light">Число</span></td>
+                            <td>{{ attribute.unit ?: '—' }}</td>
+                            {% if canManage %}
+                                <td class="text-end text-nowrap">
+                                    <a href="{{ path('app_attribute_definition_edit', {domainId: domain.id, entityId: definition.id, attributeId: attribute.id}) }}" class="btn btn-sm btn-outline-primary">Изменить</a>
+                                    <form method="post" action="{{ path('app_attribute_definition_delete', {domainId: domain.id, entityId: definition.id, attributeId: attribute.id}) }}" class="d-inline" onsubmit="return confirm('Удалить показатель «{{ attribute.name|e('js') }}»?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete-attribute-' ~ attribute.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                    </form>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-tags"></i></div>
+            <h3>Показателей пока нет</h3>
+            <p>Добавьте свойства, например «Возраст», «Стаж», «Скорость» или «Цена».</p>
+            {% if canManage %}
+                <a href="{{ path('app_attribute_definition_new', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-primary app-primary-btn">Добавить первый показатель</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+
+{% if canManage %}
+    <div class="d-flex justify-content-end mt-4">
+        <form method="post" action="{{ path('app_entity_definition_delete', {domainId: domain.id, id: definition.id}) }}" onsubmit="return confirm('Удалить сущность «{{ definition.name|e('js') }}»?');">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete-entity-definition-' ~ definition.id) }}">
+            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-2"></i>Удалить сущность</button>
+        </form>
+    </div>
+{% endif %}
+{% endblock %}

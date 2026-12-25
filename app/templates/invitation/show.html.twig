@@ -1,0 +1,47 @@
+{% extends 'security/auth_base.html.twig' %}
+
+{% block title %}Приглашение · Universal Model Builder{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-2">Приглашение в организацию</h1>
+    <p class="text-secondary mb-4">Вас пригласили присоединиться к рабочему пространству Universal Model Builder.</p>
+
+    <div class="rounded-3 bg-body-tertiary p-3 mb-4">
+        <div class="small text-secondary">Организация</div>
+        <div class="fw-semibold">{{ invitation.organization.name }}</div>
+        <div class="small text-secondary mt-3">Приглашение для</div>
+        <div class="fw-semibold">{{ invitation.email }}</div>
+        <div class="small text-secondary mt-3">Действует до</div>
+        <div>{{ invitation.expiresAt|date('d.m.Y H:i') }}</div>
+    </div>
+
+    {% if invitation.status == 'ACCEPTED' %}
+        <div class="alert alert-success">Это приглашение уже принято.</div>
+        <a href="{{ path('app_login') }}" class="btn btn-primary w-100">Перейти ко входу</a>
+    {% elseif invitation.status == 'REVOKED' %}
+        <div class="alert alert-danger">Приглашение отозвано администратором.</div>
+    {% elseif invitation.status == 'EXPIRED' or not isPending %}
+        <div class="alert alert-warning">Срок действия приглашения истёк.</div>
+    {% elseif currentUser is null %}
+        <div class="d-grid gap-2">
+            <a href="{{ path('app_invitation_register', {token: token}) }}" class="btn btn-primary">Создать аккаунт и присоединиться</a>
+            <a href="{{ path('app_login') }}" class="btn btn-outline-primary">У меня уже есть аккаунт</a>
+        </div>
+        <p class="small text-secondary mt-3 mb-0">Если аккаунт уже существует, войдите под адресом {{ invitation.email }}, затем снова откройте эту ссылку.</p>
+    {% elseif not emailMatches %}
+        <div class="alert alert-warning">Вы вошли как {{ currentUser.email }}. Для принятия приглашения войдите под адресом {{ invitation.email }}.</div>
+        <form method="post" action="{{ path('app_logout') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+            <button class="btn btn-outline-secondary w-100" type="submit">Выйти из аккаунта</button>
+        </form>
+    {% elseif alreadyMember %}
+        <div class="alert alert-info">Вы уже состоите в этой организации.</div>
+        <a href="{{ path('app_dashboard') }}" class="btn btn-primary w-100">Открыть рабочую область</a>
+    {% else %}
+        <div class="alert alert-info">После принятия приглашения вы получите роль участника (MEMBER).</div>
+        <form method="post" action="{{ path('app_invitation_accept', {token: token}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('accept-invitation-' ~ invitation.id) }}">
+            <button class="btn btn-primary w-100" type="submit">Принять приглашение</button>
+        </form>
+    {% endif %}
+{% endblock %}

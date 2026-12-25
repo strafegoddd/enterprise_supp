@@ -1,0 +1,37 @@
+security:
+    password_hashers:
+        App\Entity\User: 'auto'
+
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: email
+
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+
+        main:
+            lazy: true
+            provider: app_user_provider
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                enable_csrf: true
+                csrf_token_id: authenticate
+                default_target_path: app_dashboard
+            logout:
+                path: app_logout
+                target: app_login
+                enable_csrf: true
+                csrf_token_id: logout
+
+    access_control:
+        - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/register$, roles: PUBLIC_ACCESS }
+        - { path: ^/logout$, roles: ROLE_USER }
+        - { path: '^/invitations/[a-f0-9]{64}/register$', roles: PUBLIC_ACCESS }
+        - { path: '^/invitations/[a-f0-9]{64}$', roles: PUBLIC_ACCESS }
+        - { path: ^/, roles: ROLE_USER }

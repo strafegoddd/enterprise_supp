@@ -1,0 +1,8 @@
+twig:
+    file_name_pattern: '*.twig'
+    date:
+        timezone: 'Asia/Vladivostok'
+
+when@test:
+    twig:
+        strict_variables: true

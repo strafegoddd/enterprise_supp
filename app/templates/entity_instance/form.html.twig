@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ pageTitle }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker"><a href="{{ path('app_domain_show', {id: domain.id}) }}" class="text-decoration-none">{{ domain.name }}</a> / <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="text-decoration-none">{{ definition.name }}</a></div>
+        <h1 class="page-title">{{ formTitle }}</h1>
+        <p class="page-subtitle">{{ formDescription }}</p>
+    </div>
+    <a href="{{ instance is defined ? path('app_entity_instance_show', {domainId: domain.id, entityId: definition.id, instanceId: instance.id}) : path('app_entity_instance_index', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-light border">Назад</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-8">
+        <section class="content-card">
+            <div class="card-heading">
+                <div>
+                    <h2 class="section-title">Основная информация</h2>
+                    <p class="section-subtitle">Экземпляр — конкретный объект выбранной сущности.</p>
+                </div>
+            </div>
+            {{ form_start(form) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
+                {{ form_row(form.description, {row_attr: {class: 'mb-4'}}) }}
+                <div class="d-flex justify-content-end gap-2 pt-2">
+                    <a href="{{ instance is defined ? path('app_entity_instance_show', {domainId: domain.id, entityId: definition.id, instanceId: instance.id}) : path('app_entity_instance_index', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-light border">Отмена</a>
+                    <button type="submit" class="btn btn-primary app-primary-btn"><i class="bi bi-check2 me-2"></i>{{ submitLabel }}</button>
+                </div>
+            {{ form_end(form) }}
+        </section>
+    </div>
+</div>
+{% endblock %}

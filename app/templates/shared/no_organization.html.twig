@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ pageTitle }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="empty-state full-page-empty">
+    <div class="empty-state-icon"><i class="bi bi-building-exclamation"></i></div>
+    <h1 class="page-title">Организация не найдена</h1>
+    {% if currentUser %}
+        <p>Для пользователя <strong>{{ currentUser.email }}</strong> пока не найдена организация. Проверьте запись в таблице <code>organization_members</code>.</p>
+    {% else %}
+        <p>Демо-пользователь <code>demo@example.com</code> не найден. Сначала создайте тестового пользователя и добавьте его в организацию.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ pageTitle }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker">КОНСТРУКТОР МОДЕЛЕЙ</div>
+        <h1 class="page-title">{{ formTitle }}</h1>
+        <p class="page-subtitle">{{ formDescription }}</p>
+    </div>
+    <a href="{{ domain is defined ? path('app_domain_show', {id: domain.id}) : path('app_domain_index') }}" class="btn btn-light border">
+        <i class="bi bi-arrow-left me-2"></i>Назад
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-8">
+        <section class="content-card">
+            <div class="card-heading">
+                <div>
+                    <h2 class="section-title">Основная информация</h2>
+                    <p class="section-subtitle">Область будет доступна участникам организации.</p>
+                </div>
+            </div>
+
+            {{ form_start(form) }}
+                {{ form_errors(form) }}
+                <div class="mb-4">
+                    {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
+                </div>
+                <div class="mb-4">
+                    {{ form_row(form.description, {row_attr: {class: 'mb-3'}}) }}
+                </div>
+                <div class="d-flex flex-wrap justify-content-end gap-2 pt-2">
+                    <a href="{{ domain is defined ? path('app_domain_show', {id: domain.id}) : path('app_domain_index') }}" class="btn btn-light border">Отмена</a>
+                    <button type="submit" class="btn btn-primary app-primary-btn">
+                        <i class="bi bi-check2 me-2"></i>{{ submitLabel }}
+                    </button>
+                </div>
+            {{ form_end(form) }}
+        </section>
+    </div>
+</div>
+{% endblock %}

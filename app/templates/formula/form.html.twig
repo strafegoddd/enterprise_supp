@@ -1,0 +1,68 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ pageTitle }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker"><a href="{{ path('app_domain_show', {id: domain.id}) }}" class="text-decoration-none">{{ domain.name }}</a> / <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="text-decoration-none">{{ definition.name }}</a> / ФОРМУЛЫ</div>
+        <h1 class="page-title">{{ formTitle }}</h1>
+        <p class="page-subtitle">{{ formDescription }}</p>
+    </div>
+    <a href="{{ path('app_formula_index', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-light border">К формулам</a>
+</div>
+
+<section class="content-card">
+    {% if attributes is empty %}
+        <div class="empty-state">
+            <h3>Нет доступных показателей</h3>
+            <p>Добавьте числовые показатели в сущности этой предметной области.</p>
+            <a href="{{ path('app_domain_show', {id: domain.id}) }}" class="btn btn-primary app-primary-btn">К предметной области</a>
+        </div>
+    {% else %}
+        {{ form_start(form, {attr: {'data-formula-editor': 'true'}}) }}
+            <div class="row g-3">
+                <div class="col-12">{{ form_row(form.name) }}</div>
+                <div class="col-12">
+                    {{ form_row(form.expression) }}
+                    <div class="form-text">Для обычных вычислений используйте коды показателей и операции +, -, *, /, %. Для групповых вычислений доступны AVG(speed), SUM(speed), MIN(speed), MAX(speed), COUNT(speed).</div>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        {% for attribute in attributes %}
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-insert-token="{{ attribute.code }}"><code>{{ attribute.entityDefinition.name }}.{{ attribute.code }}</code></button>
+                        {% endfor %}
+                        {% for token in ['+', '-', '*', '/', '%', '(', ')'] %}
+                            <button type="button" class="btn btn-sm btn-light border" data-insert-token="{{ token }}">{{ token }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="col-12 col-md-5">{{ form_row(form.resultUnit) }}</div>
+                <div class="col-12">
+                    {{ form_row(form.attributeIds) }}
+                    <div class="form-text">Формула принадлежит сущности «{{ definition.name }}». Для обычных вычислений можно выбирать показатели других сущностей этой предметной области. Если используете агрегатные функции, все выбранные показатели должны принадлежать основной сущности.</div>
+                </div>
+                <div class="col-12 d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary app-primary-btn">{{ submitLabel }}</button>
+                    <a href="{{ path('app_formula_index', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-light border">Отмена</a>
+                </div>
+            </div>
+        {{ form_end(form) }}
+    {% endif %}
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const editor = document.querySelector('[data-formula-editor] textarea');
+    if (!editor) return;
+
+    document.querySelectorAll('[data-insert-token]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const token = button.dataset.insertToken;
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            editor.setRangeText(token, start, end, 'end');
+            editor.focus();
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,221 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ formula.name }} · {{ definition.name }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker"><a href="{{ path('app_domain_show', {id: domain.id}) }}" class="text-decoration-none">{{ domain.name }}</a> / <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="text-decoration-none">{{ definition.name }}</a> / <a href="{{ path('app_formula_index', {domainId: domain.id, entityId: definition.id}) }}" class="text-decoration-none">ФОРМУЛЫ</a></div>
+        <h1 class="page-title">{{ formula.name }}</h1>
+        <p class="page-subtitle">Основная сущность формулы: «{{ definition.name }}».</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ path('app_formula_index', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-light border">К формулам</a>
+        {% if canManage %}
+            <a href="{{ path('app_formula_edit', {domainId: domain.id, entityId: definition.id, formulaId: formula.id}) }}" class="btn btn-primary app-primary-btn"><i class="bi bi-pencil me-2"></i>Изменить</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-7">
+        <div class="metric-card p-3 h-100">
+            <div class="metric-label">Математическое выражение</div>
+            <div class="fs-3 fw-semibold mt-2"><code>{{ formula.expression }}</code></div>
+            <div class="metric-caption">Единица результата: {{ formula.resultUnit ?: 'не указана' }}</div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-5">
+        <div class="metric-card p-3 h-100">
+            <div class="metric-label">Входные показатели</div>
+            <div class="d-flex flex-column gap-2 mt-3">
+                {% for input in inputs %}
+                    <div class="small">
+                        <code>{{ input.variableName }}</code>
+                        <span class="text-secondary">— {{ input.attributeDefinition.entityDefinition.name }} / {{ input.attributeDefinition.name }}{% if input.attributeDefinition.unit %}, {{ input.attributeDefinition.unit }}{% endif %}</span>
+                    </div>
+                {% else %}
+                    <span class="text-secondary">Входные показатели не настроены.</span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="content-card mb-4">
+    <div class="card-heading">
+        <div>
+            <h2 class="section-title">Выполнить вычисление</h2>
+            {% if isCollectionFormula %}
+                <p class="section-subtitle">Выберите несколько экземпляров сущности «{{ definition.name }}». Для каждого показателя берётся последнее измерение каждого выбранного объекта.</p>
+            {% else %}
+                <p class="section-subtitle">Выберите основной экземпляр. Для входных показателей из других сущностей выберите по одному экземпляру каждого типа. Используются последние измерения.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if instances is not empty %}
+        {% if isCollectionFormula %}
+            <form method="post" action="{{ path('app_formula_calculate_collection', {domainId: domain.id, entityId: definition.id, formulaId: formula.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('calculate-formula-collection-' ~ formula.id) }}">
+                <div class="row g-2">
+                    {% for instance in instances %}
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <label class="form-check border rounded-3 p-3 ps-5 h-100">
+                                <input class="form-check-input" type="checkbox" name="instance_ids[]" value="{{ instance.id }}">
+                                <span class="form-check-label fw-semibold">{{ instance.name }}</span>
+                                <span class="d-block small text-secondary">Измерений: {{ instance.measurements|length }}</span>
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+                    <span class="form-text">Можно выбрать от 1 до 200 объектов. У каждого выбранного объекта должны быть измерения всех входных показателей.</span>
+                    <button type="submit" class="btn btn-primary app-primary-btn">Вычислить для группы</button>
+                </div>
+            </form>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Основной экземпляр · {{ definition.name }}</th>
+                            <th>Измерений</th>
+                            <th>Связанные экземпляры и действие</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for instance in instances %}
+                            <tr>
+                                <td class="fw-semibold">{{ instance.name }}</td>
+                                <td>{{ instance.measurements|length }}</td>
+                                <td>
+                                    <form method="post" action="{{ path('app_formula_calculate', {domainId: domain.id, entityId: definition.id, formulaId: formula.id, instanceId: instance.id}) }}" class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('calculate-formula-' ~ formula.id ~ '-' ~ instance.id) }}">
+                                        {% for sourceDefinition in sourceDefinitions %}
+                                            <div class="text-start" style="min-width: 190px">
+                                                <label class="form-label small mb-1">{{ sourceDefinition.name }}</label>
+                                                <select class="form-select form-select-sm" name="source_instances[{{ sourceDefinition.id }}]" required {% if sourceInstancesByDefinition[sourceDefinition.id] is empty %}disabled{% endif %}>
+                                                    <option value="">Выберите экземпляр</option>
+                                                    {% for sourceInstance in sourceInstancesByDefinition[sourceDefinition.id] %}
+                                                        <option value="{{ sourceInstance.id }}">{{ sourceInstance.name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        {% endfor %}
+                                        <button type="submit" class="btn btn-sm btn-primary app-primary-btn" {% if not canCalculate %}disabled{% endif %}>Вычислить</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if sourceDefinitions is not empty and not canCalculate %}
+                <div class="alert alert-warning mt-3 mb-0">Для одной или нескольких связанных сущностей пока нет экземпляров. Создайте их, чтобы запускать эту формулу.</div>
+            {% endif %}
+        {% endif %}
+    {% else %}
+        <div class="empty-state py-4">
+            <h3>Нет экземпляров основной сущности</h3>
+            <p>Сначала создайте экземпляр сущности «{{ definition.name }}».</p>
+            <a href="{{ path('app_entity_instance_index', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-primary app-primary-btn">Открыть экземпляры</a>
+        </div>
+    {% endif %}
+</section>
+<section class="content-card">
+    <div class="card-heading">
+        <div>
+            <h2 class="section-title">История вычислений</h2>
+            <p class="section-subtitle">Последние 20 запусков этой формулы.</p>
+        </div>
+        <span class="count-chip">{{ runs|length }}</span>
+    </div>
+    {% if runs is not empty %}
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Основной экземпляр</th>
+                        <th>Результат</th>
+                        <th>Статус</th>
+                        <th>Входные данные</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for run in runs %}
+                        <tr>
+                            <td class="text-secondary">{{ run.calculatedAt|date('d.m.Y H:i:s') }}</td>
+                            <td>
+                                {% if run.entityInstance %}
+                                    {{ run.entityInstance.name }}
+                                {% elseif run.inputsSnapshot.selected_instances is defined %}
+                                    Группа · {{ run.inputsSnapshot.selected_instances|length }} объектов
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td class="fw-semibold">{% if run.resultValue is not null %}{{ run.resultValue }} {{ formula.resultUnit }}{% else %}—{% endif %}</td>
+                            <td>
+                                {% if run.status == 'SUCCESS' %}
+                                    <span class="badge text-bg-success">SUCCESS</span>
+                                {% else %}
+                                    <span class="badge text-bg-danger">ERROR</span>
+                                {% endif %}
+                                {% if run.errorMessage %}<div class="small text-danger mt-1">{{ run.errorMessage }}</div>{% endif %}
+                            </td>
+                            <td>
+                                {% if run.inputsSnapshot.inputs is defined and run.inputsSnapshot.inputs is not empty %}
+                                    <details>
+                                        <summary class="small">Показать значения</summary>
+                                        <div class="small mt-2">
+                                            {% for variable, input in run.inputsSnapshot.inputs %}
+                                                <div class="mb-2">
+                                                    <code>{{ variable }}</code>: {{ input.entity_definition_name }} / {{ input.attribute_name }}
+                                                    {% if input.items is defined %}
+                                                        {% for item in input.items %}
+                                                            <div class="text-secondary ms-3">{{ item.entity_instance_name }} — {{ item.numeric_value }} {{ input.unit }}</div>
+                                                        {% endfor %}
+                                                    {% else %}
+                                                        <span class="text-secondary">{{ input.entity_instance_name }} — {{ input.numeric_value }} {{ input.unit }}</span>
+                                                    {% endif %}
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </details>
+                                {% elseif run.inputsSnapshot.variables is defined and run.inputsSnapshot.variables is not empty %}
+                                    <details>
+                                        <summary class="small">Показать значения</summary>
+                                        <div class="small mt-2">
+                                            {% for variable, value in run.inputsSnapshot.variables %}
+                                                <div><code>{{ variable }}</code>: {{ value }}</div>
+                                            {% endfor %}
+                                        </div>
+                                    </details>
+                                {% else %}
+                                    <span class="text-secondary small">Нет снимка входов</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state py-4">
+            <h3>Вычислений пока нет</h3>
+            <p>Выберите экземпляры выше и запустите формулу.</p>
+        </div>
+    {% endif %}
+</section>
+
+{% if canManage %}
+    <div class="d-flex justify-content-end mt-4">
+        <form method="post" action="{{ path('app_formula_delete', {domainId: domain.id, entityId: definition.id, formulaId: formula.id}) }}" onsubmit="return confirm('Удалить формулу «{{ formula.name|e('js') }}»?');">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete-formula-' ~ formula.id) }}">
+            <button type="submit" class="btn btn-outline-danger">Удалить формулу</button>
+        </form>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Формулы · {{ definition.name }} · Universal Model Builder{% endblock %}
+
+{% block body %}
+<div class="page-heading mb-4">
+    <div>
+        <div class="page-kicker"><a href="{{ path('app_domain_show', {id: domain.id}) }}" class="text-decoration-none">{{ domain.name }}</a> / <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="text-decoration-none">{{ definition.name }}</a> / ФОРМУЛЫ</div>
+        <h1 class="page-title">Формулы</h1>
+        <p class="page-subtitle">Математические выражения на основе показателей сущности «{{ definition.name }}».</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ path('app_entity_definition_show', {domainId: domain.id, id: definition.id}) }}" class="btn btn-light border">К сущности</a>
+        {% if canManage %}
+            <a href="{{ path('app_formula_new', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-primary app-primary-btn"><i class="bi bi-plus-lg me-2"></i>Создать формулу</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="content-card">
+    <div class="card-heading">
+        <div>
+            <h2 class="section-title">Сохранённые формулы</h2>
+            <p class="section-subtitle">Всего формул: {{ formulas|length }}</p>
+        </div>
+        <span class="count-chip">{{ formulas|length }}</span>
+    </div>
+
+    {% if formulas is not empty %}
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Выражение</th>
+                        <th>Входы</th>
+                        <th>Единица результата</th>
+                        <th class="text-end">Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for formula in formulas %}
+                        <tr>
+                            <td class="fw-semibold">{{ formula.name }}</td>
+                            <td><code>{{ formula.expression }}</code></td>
+                            <td>{{ formula.inputs|length }}</td>
+                            <td>{{ formula.resultUnit ?: '—' }}</td>
+                            <td class="text-end"><a href="{{ path('app_formula_show', {domainId: domain.id, entityId: definition.id, formulaId: formula.id}) }}" class="btn btn-sm btn-outline-primary">Открыть</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-calculator"></i></div>
+            <h3>Формул пока нет</h3>
+            <p>Создайте формулу из показателей этой сущности, например speed * duration.</p>
+            {% if canManage %}
+                <a href="{{ path('app_formula_new', {domainId: domain.id, entityId: definition.id}) }}" class="btn btn-primary app-primary-btn">Создать первую формулу</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

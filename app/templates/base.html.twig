@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ pageTitle|default('Рабочая область') }} · Universal Model Builder{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+          crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    {% block stylesheets %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+    <aside class="app-sidebar d-none d-lg-flex flex-column">
+        {% include 'partials/_sidebar_content.html.twig' %}
+    </aside>
+
+    <div class="offcanvas offcanvas-start app-mobile-sidebar d-lg-none" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+        <div class="offcanvas-header border-bottom border-light border-opacity-10">
+            <h2 class="offcanvas-title fs-6 text-white" id="mobileSidebarLabel">Навигация</h2>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Закрыть"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            {% include 'partials/_sidebar_content.html.twig' %}
+        </div>
+    </div>
+
+    <div class="app-main">
+        <header class="app-topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-light d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="Открыть меню">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <div>
+                    <div class="topbar-eyebrow">Текущая организация</div>
+                    {% if memberships is defined and memberships|length > 1 %}
+                        <form method="post" action="{{ path('app_organization_switch') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('switch_organization') }}">
+                            <select class="form-select form-select-sm" name="organization_id" onchange="this.form.submit()">
+                                {% for item in memberships %}
+                                    <option value="{{ item.organization.id }}" {{ membership and item.id == membership.id ? 'selected' : '' }}>{{ item.organization.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                    {% else %}
+                        <div class="topbar-organization">{{ organization ? organization.name : 'Организация не выбрана' }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 gap-md-3">
+                
+                <div class="user-summary">
+                    <div class="user-avatar">{{ app.user ? app.user.fullName|slice(0, 1)|upper : '?' }}</div>
+                    <div class="d-none d-sm-block">
+                        <div class="user-name">{{ app.user ? app.user.fullName : 'Пользователь' }}</div>
+                        <div class="user-email">{{ app.user ? app.user.email : '' }}</div>
+                    </div>
+                    <form method="post" action="{{ path('app_logout') }}" class="ms-2">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" title="Выйти">
+                            <i class="bi bi-box-arrow-right"></i><span class="d-none d-md-inline ms-1">Выйти</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-content">
+            {% for message in app.flashes('success') %}
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+                </div>
+            {% endfor %}
+            {% for message in app.flashes('error') %}
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+                </div>
+            {% endfor %}
+            {% block body %}{% endblock %}
+        </main>
+
+        <footer class="app-footer">
+            <span>Universal Model Builder</span>
+            <span>Универсальный конструктор предметных областей</span>
+        </footer>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"></script>
+{% block javascripts %}{% endblock %}
+</body>
+</html>
